@@ -18,6 +18,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Extract zip archive if present
+        run: |
+          if ls *.zip 1> /dev/null 2>&1; then
+            unzip -q -o "*.zip"
+          fi
+
       - name: Scan for leaked secrets
         uses: trufflesecurity/trufflehog@main
         with:
@@ -41,12 +47,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Detect Android project root dynamically
+      - name: Extract zip archive & detect Android project root
         id: paths
         run: |
+          if ls *.zip 1> /dev/null 2>&1; then
+            unzip -q -o "*.zip"
+          fi
           SETTINGS_FILE=$(find . -maxdepth 4 \( -name "settings.gradle.kts" -o -name "settings.gradle" \) | head -n 1)
           if [ -z "$SETTINGS_FILE" ]; then
-            echo "Error: Could not find settings.gradle or settings.gradle.kts anywhere in repository!"
+            echo "Error: Could not find settings.gradle or settings.gradle.kts!"
             ls -la
             exit 1
           fi
@@ -113,12 +122,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Detect Supabase directory dynamically
+      - name: Extract zip archive & detect Supabase directory
         id: backend
         run: |
+          if ls *.zip 1> /dev/null 2>&1; then
+            unzip -q -o "*.zip"
+          fi
           SUPABASE_DIR=$(find . -maxdepth 5 -type d -name "supabase" | head -n 1)
           if [ -z "$SUPABASE_DIR" ]; then
-            echo "Error: Could not find supabase/ directory anywhere in repository!"
+            echo "Error: Could not find supabase/ directory!"
             ls -la
             exit 1
           fi
@@ -166,11 +178,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check secrets & locate k6 script
+      - name: Extract zip archive & locate k6 script
         id: k6
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
         run: |
+          if ls *.zip 1> /dev/null 2>&1; then
+            unzip -q -o "*.zip"
+          fi
           if [ -n "$SUPABASE_URL" ]; then
             echo "has_url=true" >> "$GITHUB_OUTPUT"
           else
