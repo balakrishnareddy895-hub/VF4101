@@ -21,13 +21,13 @@ jobs:
       - name: Scan for leaked secrets
         uses: trufflesecurity/trufflehog@main
         with:
-          path: ./vynzo_work
+          path: ./
           base: ${{ github.event.repository.default_branch }}
           head: HEAD
 
       - name: Audit Android network security config
         run: |
-          if grep -rn 'cleartextTrafficPermitted="true"' vynzo_work/app/src/main/res/xml/; then
+          if [ -d "app/src/main/res/xml" ] && grep -rn 'cleartextTrafficPermitted="true"' app/src/main/res/xml/; then
             echo "Error: Cleartext traffic must not be enabled in production."
             exit 1
           fi
@@ -37,9 +37,6 @@ jobs:
     name: Build & Test Android App
     needs: security-scan
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./vynzo_work
 
     steps:
       - name: Checkout repository
@@ -73,7 +70,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vynzo-debug-apk
-          path: vynzo_work/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
 
       - name: Upload Release AAB Artifact
@@ -81,7 +78,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: vynzo-release-aab
-          path: vynzo_work/app/build/outputs/bundle/release/*.aab
+          path: app/build/outputs/bundle/release/*.aab
           retention-days: 30
 
   # 3. Supabase Database Migrations & Edge Functions
@@ -91,7 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./vynzo_work/backend
+        working-directory: ./backend
 
     steps:
       - name: Checkout repository
@@ -134,7 +131,7 @@ jobs:
       - name: Run k6 loadtest/feed.js
         uses: grafana/k6-action@v0.3.1
         with:
-          filename: vynzo_work/loadtest/feed.js
+          filename: loadtest/feed.js
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
